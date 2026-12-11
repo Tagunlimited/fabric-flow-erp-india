@@ -19,6 +19,7 @@ interface Employee {
   id: string;
   employee_code: string;
   full_name: string;
+  user_id?: string | null;
   date_of_birth: string;
   gender: string;
   marital_status?: string;
@@ -737,7 +738,36 @@ export function EmployeeAccessManagement() {
             await setupDefaultEmployeePermissions(existingProfile.user_id);
             toast.success('Employee access granted successfully!');
           } else {
-            throw new Error('User exists but no profile found. Please contact administrator.');
+            // Auth user exists but profile row is missing — recreate from employees.user_id if linked.
+            const { data: empLink } = await supabase
+              .from('employees')
+              .select('user_id')
+              .eq('id', selectedEmployee.id as any)
+              .maybeSingle();
+
+            const authUserId = String((empLink as any)?.user_id || selectedEmployee.user_id || '').trim();
+            if (!authUserId) {
+              throw new Error(
+                'User exists but no profile found. Link employees.user_id first, or run docs/RESTORE_VAISHNAVI_PROFILE.sql'
+              );
+            }
+
+            const { error: insertProfileError } = await supabase.from('profiles').insert({
+              user_id: authUserId,
+              full_name: selectedEmployee.full_name,
+              phone: selectedEmployee.personal_phone,
+              department: selectedEmployee.department,
+              role: 'sales manager',
+              status: 'approved',
+              email: newUserData.email,
+            } as any);
+
+            if (insertProfileError) {
+              throw new Error(insertProfileError.message || 'Failed to recreate user profile');
+            }
+
+            await setupDefaultEmployeePermissions(authUserId);
+            toast.success('Employee access restored (profile recreated).');
           }
         } else {
           throw new Error(rpcError.message || 'Failed to create user account');
