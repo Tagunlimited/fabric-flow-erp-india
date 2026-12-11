@@ -1524,10 +1524,6 @@ const getSelectedFabricVariant = (productIndex: number) => {
             toast.error(`Product ${productIndex + 1}: Please select a color`);
             return;
           }
-          if (!String(product.gsm || '').trim()) {
-            toast.error(`Product ${productIndex + 1}: Please enter GSM`);
-            return;
-          }
         }
         if (!product.size_type_id) {
           toast.error(`Product ${productIndex + 1}: Please select a size type`);
@@ -1658,9 +1654,6 @@ const getSelectedFabricVariant = (productIndex: number) => {
           if (!product.fabric_id) throw new Error(`Product ${productIndex + 1}: Please select a fabric`);
           if (!String(product.color || '').trim()) {
             throw new Error(`Product ${productIndex + 1}: Please select a color`);
-          }
-          if (!String(product.gsm || '').trim()) {
-            throw new Error(`Product ${productIndex + 1}: Please enter GSM`);
           }
           if (!product.size_type_id) throw new Error(`Product ${productIndex + 1}: Please select a size type`);
 
@@ -1895,11 +1888,6 @@ const getSelectedFabricVariant = (productIndex: number) => {
 
         if (!String(product.color || '').trim()) {
           toast.error(`Product ${productIndex + 1}: Please select a color`);
-          return;
-        }
-
-        if (!String(product.gsm || '').trim()) {
-          toast.error(`Product ${productIndex + 1}: Please enter GSM`);
           return;
         }
 
