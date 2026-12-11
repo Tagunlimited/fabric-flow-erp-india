@@ -1502,6 +1502,47 @@ const getSelectedFabricVariant = (productIndex: number) => {
         return;
       }
 
+      // Validate all products BEFORE inserting the order/quotation header
+      // so validation failures never leave an orphan order with 0 order_items.
+      if (!formData.products || formData.products.length === 0) {
+        toast.error('Please add at least one product');
+        return;
+      }
+
+      for (let productIndex = 0; productIndex < formData.products.length; productIndex++) {
+        const product = formData.products[productIndex];
+        if (!product.product_category_id) {
+          toast.error(`Product ${productIndex + 1}: Please select a product category`);
+          return;
+        }
+        if (mode === 'order') {
+          if (!product.fabric_id) {
+            toast.error(`Product ${productIndex + 1}: Please select a fabric`);
+            return;
+          }
+          if (!String(product.color || '').trim()) {
+            toast.error(`Product ${productIndex + 1}: Please select a color`);
+            return;
+          }
+          if (!String(product.gsm || '').trim()) {
+            toast.error(`Product ${productIndex + 1}: Please enter GSM`);
+            return;
+          }
+        }
+        if (!product.size_type_id) {
+          toast.error(`Product ${productIndex + 1}: Please select a size type`);
+          return;
+        }
+        const totalQuantity = Object.values(product.sizes_quantities || {}).reduce(
+          (total, qty) => total + Number(qty || 0),
+          0
+        );
+        if (totalQuantity <= 0) {
+          toast.error(`Product ${productIndex + 1}: Please enter quantities for at least one size`);
+          return;
+        }
+      }
+
       if (mode === 'order' && prefillFromManualQuotationId) {
         const { data: manualQuotation, error: manualQuotationError } = await supabase
           .from('manual_quotations' as any)
